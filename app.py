@@ -8,7 +8,7 @@ st.caption("Every Country. Every League. Every Club. | Built by Kufre 🇳🇬 |
 
 # --- GET API KEY FROM SECRETS ---
 try:
-    API_KEY = st.secrets["b7490c43f7e1f2f37873839a437d304b"]
+    API_KEY = st.secrets["API_FOOTBALL_KEY"]
 except:
     API_KEY = ""
 
