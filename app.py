@@ -95,4 +95,4 @@ if st.button("Predict Match", type="primary"):
         st.progress(int(max(home_win, away_win, draw)))
 
 st.write("---")
-st.caption("PREDICTA v3 Pro | 1X2 + O/U + BTTS + Correct Score | )
+st.caption("PREDICTA v3 Pro | 1X2 + O/U + BTTS + Correct Score | Made in Nigeria 🇳🇬")
