@@ -2,8 +2,8 @@ import streamlit as st
 import requests
 import datetime
 
-st.set_page_config(page_title="CENTARIS WORLD", page_icon="🌍")
-st.title("🌍 CENTARIS WORLD")
+st.set_page_config(page_title="CENTARIS AI PREDICTIONS", page_icon="⚽️🏀🏈⚾️🥎🎾🏐🏉")
+st.title("⚽️🏀🎾 CENTARIS AI PREDICTIONS")
 st.caption("Every Country. Every League. Every Club. | Built by Kufre 🇳🇬 | V5")
 
 # --- GET API KEY FROM SECRETS ---
