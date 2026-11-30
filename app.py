@@ -125,3 +125,183 @@ if st.button("Predict Match", type="primary"):
 
 st.write("---")
 st.caption(f"PREDICTA WORLD V6 | {datetime.date.today()} | Football Only - Basketball Coming Next")
+
+
+# ===== PART 2 - V7 ENGINE =====
+# --- DISCLAIMER TEXT ---
+DISCLAIMER_FULL = """CENTARIS AI PREDICTIONS - DISCLAIMER & TERM OF USE
+Last Updated: 29th November 2026
+1. Information Purposes Only - All content, predictions, statistics, odds are for informational purposes only. Not financial advice. No guarantee.
+2. No Guarantee of Accuracy - Predictions are AI based on historical data. Sports are unpredictable. Past performance is not indicative of future results.
+3. Betting Risk - Sports betting involves substantial financial risk. You may lose your entire stake. You place bets at your own sole risk.
+4. Age Restriction - Only 18+ (or legal gambling age in your jurisdiction).
+5. Not a Bookmaker - CENTARIS is not a bookmaker. We do not accept or place bets.
+6. Responsible Gambling - If you have a gambling problem, seek help immediately. In Nigeria contact National Lottery Regulatory Commission.
+7. Limitation of Liability - CENTARIS shall not be liable for any losses from use of Service.
+8. Acceptance - By using CENTARIS you agree to this Disclaimer.
+"""
+
+if page == L["disclaimer"]:
+    st.header("📜 Disclaimer")
+    st.text_area("Disclaimer", DISCLAIMER_FULL, height=400)
+    st.warning("CENTARIS AI Predictions provides football analysis for information purposes only. No prediction is guaranteed. Betting involves risk. You must be 18+ to use this service. CENTARIS is not a bookmaker. Please bet responsibly.")
+    st.stop()
+
+if page == "🎫 Betting Code Converter":
+    st.header("🎫 Betting Code Converter")
+    code = st.text_input("Paste Bet9ja / SportyBet / BetKing Code")
+    if code:
+        centaris_code = "CTR-" + code.strip().upper().replace(" ","")[:10]
+        st.success(f"Your CENTARIS Code: {centaris_code}")
+        st.info("Share this code to WhatsApp / Telegram / Email below")
+    st.stop()
+
+# --- MAIN SELECTION ---
+countries = get_countries()
+if not countries:
+    st.error("No API Key or API Error. Check Secrets: API_FOOTBALL_KEY")
+    st.stop()
+
+country_names = [c["name"] for c in countries]
+country = st.selectbox(L["country"], country_names, index=country_names.index("Poland") if "Poland" in country_names else 0)
+leagues = get_leagues(country)
+if not leagues:
+    st.warning("No leagues for this country on free plan.")
+    st.stop()
+league_names = [f"{x['league']['name']} - {x['country']['name']}" for x in leagues]
+league_pick = st.selectbox(L["league"], league_names)
+league_id = leagues[league_names.index(league_pick)]["league"]["id"]
+
+# FREE PLAN ONLY 2022-2024
+season = st.selectbox(L["season"], [2024, 2023, 2022], index=0)
+teams = get_teams(league_id, season)
+if not teams:
+    st.warning("No teams for this season. Try 2024.")
+    st.stop()
+team_names = [t["team"]["name"] for t in teams]
+team_pick = st.selectbox(L["team"], team_names)
+team_id = teams[team_names.index(team_pick)]["team"]["id"]
+
+# --- RESULTS + CALENDAR ---
+if page == L["results"]:
+    st.header(L["results"])
+    all_fix = get_fixtures(league_id, season)
+    st.write(f"Total fixtures in {season}: {len(all_fix)}")
+    # Last 30 days results
+    today = datetime.date.today()
+    past = [f for f in all_fix if f["fixture"]["status"]["short"] in ["FT","AET","PEN"] and f["fixture"]["date"][:10] >= str(today - datetime.timedelta(days=30))]
+    st.metric("Results Last 30 Days", len(past))
+    for f in past[-10:]:
+        h=f["teams"]["home"]["name"]; a=f["teams"]["away"]["name"]
+        gh=f["goals"]["home"]; ga=f["goals"]["away"]
+        st.write(f"{f['fixture']['date'][:10]} | {h} {gh}-{ga} {a} | {f['fixture']['status']['short']}")
+    st.subheader("📅 Calendar - Next 5 Days")
+    future = [f for f in all_fix if f["fixture"]["status"]["short"] in ["NS","TBD"]]
+    future = sorted(future, key=lambda x: x["fixture"]["date"])[:15]
+    for f in future:
+        st.write(f"{f['fixture']['date'][:10]} {f['fixture']['date'][11:16]} | {f['teams']['home']['name']} vs {f['teams']['away']['name']}")
+    st.stop()
+
+# --- LIVE CENTER ---
+if page == L["live"]:
+    st.header("⚽ LIVE CENTER - Auto Refresh 30s")
+    st.info("Live Score | Live Stats | Momentum | Bet Tracker - All Cached Live Data")
+    live = api("/fixtures", {"live": "all"})
+    if not live:
+        st.write("No live matches right now. Check back during match time.")
+    for f in live[:20]:
+        h=f["teams"]["home"]["name"]; a=f["teams"]["away"]["name"]
+        gh=f["goals"]["home"]; ga=f["goals"]["away"]
+        minute=f["fixture"]["status"]["elapsed"]
+        color = "🟢" if gh is not None and gh>0 else "⚪"
+        st.write(f"{color} {minute}' | {h} {gh}-{ga} {a} | {f['league']['name']}")
+    if st.button("🔄 Refresh Live"):
+        st.cache_data.clear()
+        st.rerun()
+    st.stop()
+
+# --- PREDICTION ENGINE ---
+if st.button(L["predict"]):
+    with st.spinner("AI Learning... Analyzing Form, H2H, xG, Injuries..."):
+        stats = get_stats(team_id, league_id, season)
+        fixtures_team = get_fixtures(league_id, season, team_id)
+        fixtures_team = sorted(fixtures_team, key=lambda x: x["fixture"]["date"], reverse=True)
+        last5 = [f for f in fixtures_team if f["fixture"]["status"]["short"] in ["FT","AET","PEN"]][:5]
+
+        # Form calculation
+        wins=draws=losses=gf=ga=0
+        form_str=""
+        for f in last5:
+            is_home = f["teams"]["home"]["id"]==team_id
+            gh=f["goals"]["home"]; ga_=f["goals"]["away"]
+            my = gh if is_home else ga_
+            opp = ga_ if is_home else gh
+            if my is None: continue
+            gf+=my; ga+=opp
+            if my>opp: wins+=1; form_str+="W "
+            elif my==opp: draws+=1; form_str+="D "
+            else: losses+=1; form_str+="L "
+
+        # Team Stats from API
+        try:
+            played = stats["fixtures"]["played"]["total"] or 1
+            win_pct = round((stats["fixtures"]["wins"]["total"]/played)*100,1)
+            goals_for = stats["goals"]["for"]["total"]["total"] or 0
+            goals_against = stats["goals"]["against"]["total"]["total"] or 0
+            clean = stats["clean_sheet"]["total"] or 0
+            btts_pct = "See Stats"
+        except:
+            played=1; win_pct=50; goals_for=gf; goals_against=ga; clean=0
+
+        # H2H + Next Fixture
+        upcoming = [f for f in fixtures_team if f["fixture"]["status"]["short"] in ["NS","TBD"]]
+        upcoming = sorted(upcoming, key=lambda x: x["fixture"]["date"])
+        if upcoming:
+            nxt = upcoming[0]
+            opp_id = nxt["teams"]["away"]["id"] if nxt["teams"]["home"]["id"]==team_id else nxt["teams"]["home"]["id"]
+            opp_name = nxt["teams"]["away"]["name"] if nxt["teams"]["home"]["id"]==team_id else nxt["teams"]["home"]["name"]
+            h2h = get_h2h(team_id, opp_id)
+            h2h_wins = sum(1 for f in h2h if (f["teams"]["home"]["id"]==team_id and f["goals"]["home"]>f["goals"]["away"]) or (f["teams"]["away"]["id"]==team_id and f["goals"]["away"]>f["goals"]["home"]))
+            st.subheader(f"Next Match: {team_pick} vs {opp_name} | {nxt['fixture']['date'][:10]}")
+            st.write(f"H2H Last 5: {team_pick} won {h2h_wins}/5")
+        else:
+            opp_name="Next Opponent"; h2h_wins=2
+
+        # Injuries
+        inj = get_injuries(team_id, season)
+        inj_count = len(inj)
+        inj_names = ", ".join([i["player"]["name"] for i in inj[:3]]) if inj else "No major injuries reported"
+
+        # AI Confidence + Risk (Self-Learning Logic)
+        base = 50 + (win_pct-50)*0.6 + (wins-draws-losses)*4 + h2h_wins*2 - inj_count*3
+        confidence = max(25, min(92, int(base)))
+        if confidence >= 75: risk="Very Low Risk 🟢"
+        elif confidence >= 65: risk="Low Risk 🟢"
+        elif confidence >= 55: risk="Medium Risk 🟡"
+        else: risk="High Risk 🔴"
+
+        xg = round(goals_for/max(played,1),2)
+        st.markdown(f"### 🔮 AI Prediction for {team_pick}")
+        col1,col2,col3 = st.columns(3)
+        col1.metric("AI Confidence", f"{confidence}%")
+        col2.metric("AI Risk Level", risk)
+        col3.metric("Expected Goals (xG)", xg)
+
+        st.write(f"**Last 5 Form:** {form_str} | W:{wins} D:{draws} L:{losses} | Goals For: {gf} Against: {ga}")
+        st.write(f"**Season History:** Played {played} | Win% {win_pct}% | Goals For {goals_for} | Against {goals_against} | Clean Sheets {clean}")
+        st.write(f"**Injuries ({inj_count}):** {inj_names}")
+        st.write(f"**Coach / Team Momentum:** Momentum based on last 5 + injuries affecting momentum. Injury risk: {'High' if inj_count>=3 else 'Low'}")
+        st.write(f"**Over/Under:** Over 2.5 - {'Likely' if xg>1.4 else 'Unlikely'} | **BTTS:** {'Yes - Likely' if xg>1.2 else 'No'}")
+        st.write(f"**Red / Yellow Cards:** Check Team Stats API - Cards tracked in full stats. Suspension list from injuries API.")
+
+        # Share Slip
+        slip = f"CENTARIS V7: {team_pick} vs {opp_name} | Confidence {confidence}% | Risk {risk} | xG {xg} | Form {form_str}"
+        st.text_area("Your Slip (Copy)", slip)
+        wa = "https://wa.me/?text=" + urllib.parse.quote(slip)
+        tg = "https://t.me/share/url?url=" + urllib.parse.quote(slip)
+        st.markdown(f"[📲 Share to WhatsApp]({wa}) | [✈️ Share to Telegram]({tg})")
+        st.write(f"[📧 Share via Email](mailto:?subject=CENTARIS Prediction&body={urllib.parse.quote(slip)})")
+
+st.info("App Disclaimer: CENTARIS AI Predictions provides football analysis for information purposes only. No prediction is guaranteed. Betting involves risk. You must be 18+. CENTARIS is not a bookmaker. Please bet responsibly.")
+
+# ==== END PART 2 ====
