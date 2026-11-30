@@ -141,7 +141,7 @@ Last Updated: 29th November 2026
 8. Acceptance - By using CENTARIS you agree to this Disclaimer.
 """
 
-if page == L["disclaimer"]:
+
     st.header("📜 Disclaimer")
     st.text_area("Disclaimer", DISCLAIMER_FULL, height=400)
     st.warning("CENTARIS AI Predictions provides football analysis for information purposes only. No prediction is guaranteed. Betting involves risk. You must be 18+ to use this service. CENTARIS is not a bookmaker. Please bet responsibly.")
