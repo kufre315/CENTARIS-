@@ -10,7 +10,7 @@ st.caption("Every Country. Every League. Every Club. | Built by Kufre 🇳🇬 |
 try:
     API_KEY = st.secrets["API_FOOTBALL_KEY"]
 except:
-    API_KEY = ""
+    API_KEY = "1b467bfaa34a590a5d7bc02381cdc1ec"
 
 if not API_KEY:
     st.warning("⚠️ No API Key found in Secrets. Add it in Streamlit Settings > Secrets")
