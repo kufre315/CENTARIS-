@@ -8,16 +8,16 @@ st.caption("Every Country. Every League. Every Club. | Built by Kufre 🇳🇬 |
 
 # --- GET API KEY FROM SECRETS ---
 try:
-    API_KEY = st.secrets["API_FOOTBALL_KEY"]
+    API_FOOTBALL_KEY = st.secrets["API_FOOTBALL_KEY"]
 except:
-    API_KEY = "1b467bfaa34a590a5d7bc02381cdc1ec"
+    API_FOOTBALL_KEY = "1b467bfaa34a590a5d7bc02381cdc1ec"
 
-if not API_KEY:
+if not API_FOOTBALL_KEY:
     st.warning("⚠️ No API Key found in Secrets. Add it in Streamlit Settings > Secrets")
     st.code('API_FOOTBALL_KEY = "your-key-here"')
     st.stop()
 
-HEADERS = {"x-rapidapi-key": API_KEY, "x-rapidapi-host": "v3.football.api-sports.io"}
+HEADERS = {"x-rapidapi-key": API_FOOTBALL_KEY, "x-rapidapi-host": "v3.football.api-sports.io"}
 
 def api_get(url, params={}):
     try:
