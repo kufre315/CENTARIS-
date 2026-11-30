@@ -124,7 +124,7 @@ if st.button("Predict Match", type="primary"):
         st.info(f"Goals Pick: {'Over 2.5' if over > under else 'Under 2.5'}")
 
 st.write("---")
-st.caption(f"PREDICTA WORLD V6 | {datetime.date.today()} | Football Only - Basketball Coming Next")
+st.caption(f"CENTARIS AI PREDICTION V7 | {datetime.date.today()} | Football Only - Basketball Coming Next")
 
 
 # ===== PART 2 - V7 ENGINE =====
