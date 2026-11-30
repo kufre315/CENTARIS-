@@ -4,7 +4,7 @@ import datetime
 
 st.set_page_config(page_title="CENTARIS AI PREDICTIONS", page_icon="⚽️🏀🏈⚾️🥎🎾🏐🏉")
 st.title("⚽️🏀🎾 CENTARIS AI PREDICTIONS")
-st.caption("Every Country. Every League. Every Club. | Built by Kufre 🇳🇬 | V5")
+st.caption("Every Country. Every League. Every Club. V6")
 
 # --- GET API KEY FROM SECRETS ---
 API_FOOTBALL_KEY = st.secrets.get("API_FOOTBALL_KEY", "") or st.secrets.get("API_KEY", "")
