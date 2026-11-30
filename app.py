@@ -2,33 +2,42 @@ import streamlit as st
 import requests
 import datetime
 
-st.set_page_config(page_title="CENTARIS AI PREDICTIONS", page_icon="⚽️🏀🏈⚾️🥎🎾🏐🏉")
-st.title("⚽️🏀🎾 CENTARIS AI PREDICTIONS")
-st.caption("Every Country. Every League. Every Club. V6")
+st.set_page_config(page_title="CENTARIS AI PREDICTIONS", page_icon="⚽")
+st.title("⚽🏀🎾 CENTARIS AI PREDICTIONS")
+st.caption("Every Country. Every League. Every Club.")
 
 # --- GET API KEY FROM SECRETS ---
 API_FOOTBALL_KEY = st.secrets.get("API_FOOTBALL_KEY", "") or st.secrets.get("API_KEY", "")
-# NEVER put a real key in code - only in Secrets
+API_FOOTBALL_KEY = str(API_FOOTBALL_KEY).strip()
 
 if not API_FOOTBALL_KEY:
     st.warning("No API Key found. Add it in Streamlit Settings > Secrets")
-    st.code('API_FOOTBALL_KEY = "your-new-key-here"')
+    st.code('API_FOOTBALL_KEY = "your-key-here"')
     st.stop()
 
-# CORRECT headers for direct api-sports.io
+# CORRECT headers - direct api-sports.io ONLY, no rapidapi header
 HEADERS = {
-    "x-apisports-key": API_FOOTBALL_KEY.strip(),
-    "x-rapidapi-host": "v3.football.api-sports.io"
+    "x-apisports-key": API_FOOTBALL_KEY
 }
 
-def api_get(url, params={}):
+# CACHE = stops burning your 100 requests. Data saves for 24h
+@st.cache_data(ttl=86400, show_spinner=False)
+def api_get(url, params=None):
+    if params is None:
+        params = {}
     try:
         r = requests.get(url, headers=HEADERS, params=params, timeout=15)
-        if r.status_code == 200:
-            return r.json().get("response", [])
-        else:
-            st.error(f"API Error: {r.status_code} - {r.text[:200]}")
+        data = r.json() if r.text else {}
+        # Show REAL API-Sports error, not just empty
+        if "errors" in data and data["errors"]:
+            st.error(f"API-Sports says: {data['errors']}")
             return []
+        if r.status_code != 200:
+            st.error(f"API Error: {r.status_code} - {r.text[:300]}")
+            if r.status_code in [403, 429]:
+                st.warning("You hit the 100/day limit. Wait until tomorrow or check Dashboard > Requests on api-sports.io")
+            return []
+        return data.get("response", [])
     except Exception as e:
         st.error(f"Connection error: {e}")
         return []
@@ -54,7 +63,10 @@ with st.spinner("Loading countries..."):
     countries_data = api_get("https://v3.football.api-sports.io/countries")
 
 if not countries_data:
-    st.error("Could not load countries. Check your API key in Secrets.")
+    st.error("Could not load countries. See red error above - that is the real reason.")
+    if st.button("Clear Cache & Retry"):
+        st.cache_data.clear()
+        st.rerun()
     st.stop()
 
 country_names = sorted([c["name"] for c in countries_data])
@@ -112,4 +124,4 @@ if st.button("Predict Match", type="primary"):
         st.info(f"Goals Pick: {'Over 2.5' if over > under else 'Under 2.5'}")
 
 st.write("---")
-st.caption(f"PREDICTA WORLD V5 | {datetime.date.today()} | Football Only - Basketball Coming Next")
+st.caption(f"PREDICTA WORLD V6 | {datetime.date.today()} | Football Only - Basketball Coming Next")
