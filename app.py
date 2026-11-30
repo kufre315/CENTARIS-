@@ -142,13 +142,13 @@ Last Updated: 29th November 2026
 """
 
 
-    st.header("📜Disclaimer")
+    st.header("Disclaimer")
     st.text_area("Disclaimer", DISCLAIMER_FULL, height=400)
     st.warning("CENTARIS AI Predictions provides football analysis for information purposes only. No prediction is guaranteed. Betting involves risk. You must be 18+ to use this service. CENTARIS is not a bookmaker. Please bet responsibly.")
     st.stop()
 
-if page == "🎫 Betting Code Converter":
-    st.header("🎫 Betting Code Converter")
+if page == "Betting Code Converter":
+    st.header("Betting Code Converter")
     code = st.text_input("Paste Bet9ja / SportyBet / BetKing Code")
     if code:
         centaris_code = "CTR-" + code.strip().upper().replace(" ","")[:10]
@@ -195,7 +195,7 @@ if page == L["results"]:
         h=f["teams"]["home"]["name"]; a=f["teams"]["away"]["name"]
         gh=f["goals"]["home"]; ga=f["goals"]["away"]
         st.write(f"{f['fixture']['date'][:10]} | {h} {gh}-{ga} {a} | {f['fixture']['status']['short']}")
-    st.subheader("📅 Calendar - Next 5 Days")
+    st.subheader("Calendar - Next 5 Days")
     future = [f for f in all_fix if f["fixture"]["status"]["short"] in ["NS","TBD"]]
     future = sorted(future, key=lambda x: x["fixture"]["date"])[:15]
     for f in future:
