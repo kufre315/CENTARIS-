@@ -7,17 +7,19 @@ st.title("⚽️🏀🎾 CENTARIS AI PREDICTIONS")
 st.caption("Every Country. Every League. Every Club. | Built by Kufre 🇳🇬 | V5")
 
 # --- GET API KEY FROM SECRETS ---
-try:
-    API_FOOTBALL_KEY = st.secrets["API_FOOTBALL_KEY"]
-except:
-    API_FOOTBALL_KEY = "1b467bfaa34a590a5d7bc02381cdc1ec"
+API_FOOTBALL_KEY = st.secrets.get("API_FOOTBALL_KEY", "") or st.secrets.get("API_KEY", "")
+# NEVER put a real key in code - only in Secrets
 
 if not API_FOOTBALL_KEY:
-    st.warning("⚠️ No API Key found in Secrets. Add it in Streamlit Settings > Secrets")
-    st.code('API_FOOTBALL_KEY = "your-key-here"')
+    st.warning("No API Key found. Add it in Streamlit Settings > Secrets")
+    st.code('API_FOOTBALL_KEY = "your-new-key-here"')
     st.stop()
 
-HEADERS = {"x-rapidapi-key": API_FOOTBALL_KEY, "x-rapidapi-host": "v3.football.api-sports.io"}
+# CORRECT headers for direct api-sports.io
+HEADERS = {
+    "x-apisports-key": API_FOOTBALL_KEY.strip(),
+    "x-rapidapi-host": "v3.football.api-sports.io"
+}
 
 def api_get(url, params={}):
     try:
@@ -25,7 +27,7 @@ def api_get(url, params={}):
         if r.status_code == 200:
             return r.json().get("response", [])
         else:
-            st.error(f"API Error: {r.status_code}")
+            st.error(f"API Error: {r.status_code} - {r.text[:200]}")
             return []
     except Exception as e:
         st.error(f"Connection error: {e}")
